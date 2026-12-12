@@ -1,0 +1,30 @@
+-- Selected original measures from the Power BI E-commerce model.
+-- Not independently execution-tested; referenced model tables and measures are required.
+DEFINE
+    MEASURE 'Measures_Table'[Total Sales per customer] = SUM ('FactSales'[Sales per customer])
+    MEASURE 'Measures_Table'[Total Profit] = SUM ( 'FactSales'[Order Profit Per Order])
+    MEASURE 'Measures_Table'[Total Orders] = DISTINCTCOUNT('FactSales'[Order Id])
+    MEASURE 'Measures_Table'[Total Order Items] = DISTINCTCOUNT('FactSales'[Order Id])
+    MEASURE 'Measures_Table'[Profit per Order] = DIVIDE([Total Profit],[Total Orders])
+    MEASURE 'Measures_Table'[Average Sales per Order] = DIVIDE ([Total Sales per customer],[Total Orders])
+    MEASURE 'Measures_Table'[Avg Real Shipping Days] = AVERAGE ('FactSales'[Days for shipping (real)])
+    MEASURE 'Measures_Table'[Avg Scheduled Shipping Days] = AVERAGE ('FactSales'[Days for shipment (scheduled)])
+    MEASURE 'Measures_Table'[Avg Delay Days] = AVERAGEX('FactSales','FactSales'[Days for shipping (real)]-'FactSales'[Days for shipment (scheduled)])
+    MEASURE 'Measures_Table'[Late Deliveries (Count)] = CALCULATE(
+    COUNTROWS('FactSales'),
+    'FactSales'[Late_delivery_risk] = 1
+)
+    MEASURE 'Measures_Table'[Late Delivery Rate %] = DIVIDE ( [Late Deliveries (Count)], [Total Orders] )
+    MEASURE 'Measures_Table'[Total Customers] = DISTINCTCOUNT ( 'FactSales'[Customer Id] )
+    MEASURE 'Measures_Table'[Sales per Customer (Calc)] = DIVIDE ( [Total Sales per customer], [Total Customers] )
+    MEASURE 'Measures_Table'[Total Sales] = SUMX (
+    FactSales,
+    FactSales[Order Item Quantity] * FactSales[Order Item Product Price]
+)
+    MEASURE 'Discount Parameter'[Discount Parameter Value] = SELECTEDVALUE('Discount Parameter'[Discount Parameter], 0)
+    MEASURE 'Discount Parameter'[Sales Simulation] = SUMX(
+    FactSales,
+    FactSales[Order Item Quantity]
+        * RELATED(DimProduct[Product Price])
+        * (1 - 'Discount Parameter'[Discount Parameter Value])
+)
