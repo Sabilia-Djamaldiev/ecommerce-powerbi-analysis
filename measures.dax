@@ -1,0 +1,75 @@
+DEFINE
+    MEASURE 'DimCustomer'[MoM %] = [Current Month Sales]/[Last Month Sales]-1
+    MEASURE 'Measures_Table'[Total Sales per customer] = SUM ('FactSales'[Sales per customer])
+    MEASURE 'Measures_Table'[Total Profit] = SUM ( 'FactSales'[Order Profit Per Order])
+    MEASURE 'Measures_Table'[Total Orders] = DISTINCTCOUNT('FactSales'[Order Id])
+    MEASURE 'Measures_Table'[Total Order Items] = DISTINCTCOUNT('FactSales'[Order Id])
+    MEASURE 'Measures_Table'[Profit per Order] = DIVIDE([Total Profit],[Total Orders])
+    MEASURE 'Measures_Table'[Average Sales per Order] = DIVIDE ([Total Sales per customer],[Total Orders])
+    MEASURE 'Measures_Table'[Avg Real Shipping Days] = AVERAGE ('FactSales'[Days for shipping (real)])
+    MEASURE 'Measures_Table'[Avg Scheduled Shipping Days] = AVERAGE ('FactSales'[Days for shipment (scheduled)])
+    MEASURE 'Measures_Table'[Avg Delay Days] = AVERAGEX('FactSales','FactSales'[Days for shipping (real)]-'FactSales'[Days for shipment (scheduled)])
+    MEASURE 'Measures_Table'[Late Deliveries (Count)] = CALCULATE(
+    COUNTROWS('FactSales'),
+    'FactSales'[Late_delivery_risk] = 1
+)
+    MEASURE 'Measures_Table'[Late Delivery Rate %] = DIVIDE ( [Late Deliveries (Count)], [Total Orders] )
+    MEASURE 'Measures_Table'[Total Customers] = DISTINCTCOUNT ( 'FactSales'[Customer Id] )
+    MEASURE 'Measures_Table'[Sales per Customer (Calc)] = DIVIDE ( [Total Sales per customer], [Total Customers] )
+    MEASURE 'Measures_Table'[Orders (Count)] = [Total Orders]
+    MEASURE 'Measures_Table'[Total Profit Sec] = SUMX(FactSales, COALESCE(FactSales[Order Profit Per Order], 0))
+    MEASURE 'Measures_Table'[Orders Missing Order Date] = CALCULATE(DISTINCTCOUNT(FactSales[order date (DateOrders)]),ISBLANK(FactSales[order date (DateOrders)]))
+    MEASURE 'Measures_Table'[Total Sales YTD] = IF(
+	ISFILTERED('DimDate'[Date]),
+	ERROR("Time intelligence quick measures can only be grouped or filtered by the Power BI-provided date hierarchy or primary date column."),
+	TOTALYTD([Total Sales], 'DimDate'[Date].[Date])
+)
+    MEASURE 'Measures_Table'[Total Sales] = SUMX (
+    FactSales,
+    FactSales[Order Item Quantity] * FactSales[Order Item Product Price]
+)
+    MEASURE 'Measures_Table'[Performance to date] = CALCULATE([Total Sales],DATESMTD(FactSales[shipping date (DateOrders)]))
+    MEASURE 'Measures_Table'[Previous Period] = CALCULATE([Total Sales], DATEADD(DimDate[Date], -1, YEAR))
+    MEASURE 'Measures_Table'[Running Total per month] = CALCULATE([Total Sales],DATESMTD(FactSales[shipping date (DateOrders)])
+)
+    MEASURE 'Measures_Table'[Current Month Sales] = CALCULATE(([Total Sales]),DATESMTD(FactSales[shipping date (DateOrders)]))
+    MEASURE 'Measures_Table'[Last Month Sales] = CALCULATE(
+    [Current Month Sales],
+    DATEADD(
+        FactSales[shipping date (DateOrders)],
+        -1,
+        MONTH
+    )
+)
+    MEASURE 'Measures_Table'[Last Year Sales] = CALCULATE(
+    [Current Year Sales],
+    DATEADD(
+        FactSales[shipping date (DateOrders)],
+        -1,
+        YEAR
+    )
+)
+    MEASURE 'Measures_Table'[Current Year Sales] = CALCULATE(([Total Sales]),DATESYTD(FactSales[shipping date (DateOrders)]))
+    MEASURE 'Measures_Table'[YoY Growth %] = DIVIDE(
+    [Total Sales] - [Last Year Sales],
+    [Last Year Sales]
+)
+    MEASURE 'Measures_Table'[Current Month Order] = CALCULATE(([Total Orders]),DATESMTD(FactSales[shipping date (DateOrders)]))
+    MEASURE 'Measures_Table'[Last Month Order] = CALCULATE(
+    [Current Month Order],
+    DATEADD(
+        FactSales[shipping date (DateOrders)],
+        -1,
+        MONTH
+    )
+)
+    MEASURE 'Measures_Table'[Min Date Visible] = MIN(FactSales[order date (DateOrders)])
+    MEASURE 'Measures_Table'[Max Date Visible] = MAX(FactSales[order date (DateOrders)])
+    MEASURE 'Measures_Table'[Current Yearly Order] = CALCULATE(([Total Orders]),DATESYTD(FactSales[shipping date (DateOrders)]))
+    MEASURE 'Discount Parameter'[Discount Parameter Value] = SELECTEDVALUE('Discount Parameter'[Discount Parameter], 0)
+    MEASURE 'Discount Parameter'[Sales Simulation] = SUMX(
+    FactSales,
+    FactSales[Order Item Quantity]
+        * RELATED(DimProduct[Product Price])
+        * (1 - 'Discount Parameter'[Discount Parameter Value])
+)
